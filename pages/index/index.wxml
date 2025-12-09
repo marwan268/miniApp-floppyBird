@@ -1,11 +1,35 @@
 <!--index.wxml-->
 <view class="container">
-  <view class="logo-container">
-    <image class="logo" src="/images/logo.png" mode="aspectFit"></image>
-    <text class="title">Wingy Drift</text>
+  <!-- Animated clouds background -->
+  <view class="cloud cloud1"></view>
+  <view class="cloud cloud2"></view>
+  <view class="cloud cloud3"></view>
+  
+  <!-- Decorative pipes on sides -->
+  <view class="pipe-left"></view>
+  <view class="pipe-right"></view>
+  
+  <!-- Main content -->
+  <view class="logo-section">
+    <view class="bird-container">
+      <image class="bird-icon" src="/images/bird.png" mode="aspectFit"></image>
+    </view>
+    <text class="title">Cloud Jumper</text>
+    <text class="subtitle">Tap to fly through the sky!</text>
+  </view>
+  
+  <!-- High score display -->
+  <view class="score-section" wx:if="{{highScore > 0}}">
+    <text class="trophy">🏆</text>
+    <text class="high-score-text">Best: {{highScore}}</text>
   </view>
   
   <view class="controls">
-    <button class="start-btn" bindtap="onStartGame">START</button>
+    <button class="start-btn" bindtap="onStartGame">
+      <text class="btn-text">PLAY</text>
+    </button>
   </view>
+  
+  <!-- Ground decoration -->
+  <view class="ground"></view>
 </view>

@@ -3,11 +3,16 @@ const app = getApp()
 Page({
     data: {
         score: 0,
-        gameOver: false
+        highScore: 0,
+        gameOver: false,
+        isNewHighScore: false
     },
 
     onLoad() {
         console.log("Game Page Loaded");
+        // Load high score from storage
+        const highScore = wx.getStorageSync('highScore') || 0;
+        this.setData({ highScore: highScore });
     },
 
     onReady() {
@@ -205,11 +210,21 @@ Page({
     },
 
     endGame() {
-        this.setData({ gameOver: true });
-        this.isPlaying = false; // Stop loop updates but not drawing(optional) or stop everything
-        // We stop the loop for now to be simple
-        // Or we keep drawing "Game Over" text
-        this.draw(); // Draw final state
+        // Check for new high score
+        let isNewHighScore = false;
+        if (this.data.score > this.data.highScore) {
+            isNewHighScore = true;
+            wx.setStorageSync('highScore', this.data.score);
+            this.setData({
+                gameOver: true,
+                highScore: this.data.score,
+                isNewHighScore: true
+            });
+        } else {
+            this.setData({ gameOver: true, isNewHighScore: false });
+        }
+        this.isPlaying = false;
+        this.draw();
     },
 
     draw() {
@@ -223,10 +238,9 @@ Page({
     },
 
     drawBackground(ctx) {
-        // Phase changes exactly every 5 points (0-4 = phase 0, 5-9 = phase 1, etc.)
-        // 6 phases total, then cycles (0-29 points = full cycle)
-        const phase = Math.floor(this.data.score / 5) % 6;
-        const timeOfDay = phase / 6;
+        // Smooth transition: use continuous value instead of discrete phases
+        // Full cycle every 30 points, smooth interpolation
+        const timeOfDay = (this.data.score % 30) / 30;
 
         // Sky colors for different times
         const skyColors = this.getSkyColors(timeOfDay);
@@ -261,29 +275,44 @@ Page({
     },
 
     getSkyColors(timeOfDay) {
-        // Sunrise: 0-0.15, Day: 0.15-0.5, Sunset: 0.5-0.65, Night: 0.65-1.0
-        if (timeOfDay < 0.1) {
-            // Late night to dawn
-            return { top: '#0a0a2e', middle: '#1a1a4e', bottom: '#2d1b4e' };
-        } else if (timeOfDay < 0.2) {
-            // Sunrise
-            return { top: '#1e3a5f', middle: '#f4a460', bottom: '#ff6b6b' };
-        } else if (timeOfDay < 0.4) {
-            // Morning
-            return { top: '#4a90d9', middle: '#87ceeb', bottom: '#b0e0e6' };
-        } else if (timeOfDay < 0.55) {
-            // Midday
-            return { top: '#1e90ff', middle: '#87ceeb', bottom: '#e0f6ff' };
-        } else if (timeOfDay < 0.7) {
-            // Sunset
-            return { top: '#4a2c7a', middle: '#ff7f50', bottom: '#ffd700' };
-        } else if (timeOfDay < 0.85) {
-            // Dusk
-            return { top: '#1a1a3e', middle: '#4a3a6e', bottom: '#8b4570' };
-        } else {
-            // Night
-            return { top: '#0a0a1e', middle: '#1a1a3e', bottom: '#2a2a4e' };
+        // Define color stops for smooth interpolation
+        const colorStops = [
+            { time: 0.0, top: [10, 10, 30], middle: [26, 26, 62], bottom: [45, 27, 62] },      // Night
+            { time: 0.15, top: [30, 58, 95], middle: [244, 164, 96], bottom: [255, 107, 107] }, // Sunrise
+            { time: 0.3, top: [74, 144, 217], middle: [135, 206, 235], bottom: [176, 224, 230] }, // Morning
+            { time: 0.5, top: [30, 144, 255], middle: [135, 206, 235], bottom: [224, 246, 255] }, // Midday
+            { time: 0.65, top: [74, 44, 122], middle: [255, 127, 80], bottom: [255, 215, 0] },  // Sunset
+            { time: 0.8, top: [26, 26, 62], middle: [74, 58, 110], bottom: [139, 69, 112] },    // Dusk
+            { time: 1.0, top: [10, 10, 30], middle: [26, 26, 62], bottom: [45, 27, 62] }       // Night (loop)
+        ];
+
+        // Find the two color stops to interpolate between
+        let startStop = colorStops[0];
+        let endStop = colorStops[1];
+
+        for (let i = 0; i < colorStops.length - 1; i++) {
+            if (timeOfDay >= colorStops[i].time && timeOfDay <= colorStops[i + 1].time) {
+                startStop = colorStops[i];
+                endStop = colorStops[i + 1];
+                break;
+            }
         }
+
+        // Calculate interpolation factor
+        const range = endStop.time - startStop.time;
+        const t = range > 0 ? (timeOfDay - startStop.time) / range : 0;
+
+        // Interpolate colors
+        const lerp = (a, b, t) => Math.round(a + (b - a) * t);
+        const lerpColor = (c1, c2, t) => {
+            return `rgb(${lerp(c1[0], c2[0], t)}, ${lerp(c1[1], c2[1], t)}, ${lerp(c1[2], c2[2], t)})`;
+        };
+
+        return {
+            top: lerpColor(startStop.top, endStop.top, t),
+            middle: lerpColor(startStop.middle, endStop.middle, t),
+            bottom: lerpColor(startStop.bottom, endStop.bottom, t)
+        };
     },
 
     drawCelestialBody(ctx, timeOfDay) {
@@ -560,16 +589,36 @@ Page({
         // Draw Score
         ctx.fillStyle = 'white';
         ctx.font = 'bold 30px Arial';
+        ctx.shadowColor = 'rgba(0,0,0,0.5)';
+        ctx.shadowBlur = 4;
         ctx.fillText(`${this.data.score}`, this.width / 2 - 10, 50);
+
+        // Draw High Score (smaller, top right)
+        ctx.font = 'bold 16px Arial';
+        ctx.fillText(`BEST: ${this.data.highScore}`, this.width - 80, 30);
+        ctx.shadowBlur = 0;
 
         if (this.data.gameOver) {
             ctx.fillStyle = 'white';
             ctx.font = 'bold 40px Arial';
             ctx.shadowColor = "black";
             ctx.shadowBlur = 10;
-            ctx.fillText("GAME OVER", this.width / 2 - 120, this.height / 2);
-            ctx.font = '20px Arial';
-            ctx.fillText("Tap to Restart", this.width / 2 - 70, this.height / 2 + 40);
+            ctx.fillText("GAME OVER", this.width / 2 - 120, this.height / 2 - 20);
+
+            // Show final score
+            ctx.font = 'bold 24px Arial';
+            ctx.fillText(`Score: ${this.data.score}`, this.width / 2 - 50, this.height / 2 + 20);
+
+            // Show NEW BEST if achieved
+            if (this.data.isNewHighScore) {
+                ctx.fillStyle = '#FFD700';
+                ctx.font = 'bold 20px Arial';
+                ctx.fillText('🏆 NEW BEST!', this.width / 2 - 60, this.height / 2 + 50);
+                ctx.fillStyle = 'white';
+            }
+
+            ctx.font = '18px Arial';
+            ctx.fillText("Tap to Restart", this.width / 2 - 55, this.height / 2 + 85);
             ctx.shadowBlur = 0;
         }
     }
