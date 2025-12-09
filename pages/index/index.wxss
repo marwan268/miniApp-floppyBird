@@ -3,60 +3,56 @@ page {
   height: 100vh;
   display: flex;
   flex-direction: column;
-}
-.scrollarea {
-  flex: 1;
-  overflow-y: hidden;
+  background-color: #87CEEB; /* Sky blue background */
 }
 
-.userinfo {
+.container {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  align-items: center;
+  padding: 0;
+}
+
+.logo-container {
   display: flex;
   flex-direction: column;
   align-items: center;
-  color: #aaa;
-  width: 80%;
 }
 
-.userinfo-avatar {
-  overflow: hidden;
-  width: 128rpx;
-  height: 128rpx;
-  margin: 20rpx;
-  border-radius: 50%;
+.logo {
+  width: 200px;
+  height: 200px;
 }
 
-.usermotto {
-  margin-top: 200px;
+.title {
+  font-size: 32px;
+  font-weight: bold;
+  color: #fff;
+  text-shadow: 2px 2px 0 #000;
+  margin-top: 20px;
+  font-family: 'Courier New', Courier, monospace; /* Retro font look */
 }
 
-.avatar-wrapper {
-  padding: 0;
-  width: 56px !important;
-  border-radius: 8px;
-  margin-top: 40px;
-  margin-bottom: 40px;
-}
-
-.avatar {
-  display: block;
-  width: 56px;
-  height: 56px;
-}
-
-.nickname-wrapper {
-  display: flex;
+.controls {
   width: 100%;
-  padding: 16px;
-  box-sizing: border-box;
-  border-top: .5px solid rgba(0, 0, 0, 0.1);
-  border-bottom: .5px solid rgba(0, 0, 0, 0.1);
-  color: black;
+  display: flex;
+  justify-content: center;
 }
 
-.nickname-label {
-  width: 105px;
+.start-btn {
+  background-color: #90EE90;
+  color: #006400;
+  border: 4px solid #fff;
+  border-radius: 10px;
+  font-size: 24px;
+  font-weight: bold;
+  padding: 10px 40px;
+  box-shadow: 0 4px 0 #006400;
 }
 
-.nickname-input {
-  flex: 1;
+.start-btn:active {
+  transform: translateY(4px);
+  box-shadow: 0 0 0 #006400;
 }
